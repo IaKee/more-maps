@@ -48,7 +48,7 @@
   "minimapmod.history.error.missing_empty_map": "Falta um mapa vazio",
   "minimapmod.history.error.missing_clock": "Falta um relógio",
   "minimapmod.history.error.not_enough_ink": "Sacos de tinta insuficientes",
-  "minimapmod.history.error.no_history": "O histórico de mapas não está disponível",
-  "minimapmod.history.error.template_changed": "O mapa molde mudou; tente de novo",
-  "minimapmod.history.error.result_occupied": "Retire primeiro o mapa do slot de resultado"
+  "minimapmod.history.error.no_history": "Histórico indisponível",
+  "minimapmod.history.error.template_changed": "O molde mudou; tente de novo",
+  "minimapmod.history.error.result_occupied": "Retire antes o mapa pronto"
 }

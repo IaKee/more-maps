@@ -50,5 +50,5 @@
   "minimapmod.history.error.not_enough_ink": "Not enough ink sacs",
   "minimapmod.history.error.no_history": "Map history is not available",
   "minimapmod.history.error.template_changed": "The template map changed; try again",
-  "minimapmod.history.error.result_occupied": "Take the map from the result slot first"
+  "minimapmod.history.error.result_occupied": "Take out the finished map first"
 }

@@ -95,6 +95,11 @@ public final class MinimapClientGameTest implements FabricClientGameTest {
 			context.waitTicks(20);
 			context.takeScreenshot("minimapmod-03a-history-empty");
 
+			// Every message under the preview fits its lines in both languages (98 px wide, 3 lines in total:
+			// the cost line plus up to 2 lines of hint, or up to 3 lines of error).
+			List<String> tooLong = context.computeOnClient(client -> textsThatDoNotFit(client));
+			check(tooLong.isEmpty(), "texts too long for the historical map screen: " + tooLong);
+
 			// 4. Fill the slots; the most recent day is selected and previewed.
 			server.runOnServer(s -> {
 				ServerPlayer player = player(s);
@@ -243,6 +248,40 @@ public final class MinimapClientGameTest implements FabricClientGameTest {
 			return new double[] {(left + 30) * scale, (top + 18 + row * 11 + 5) * scale};
 		});
 		context.getInput().setCursorPos(pos[0], pos[1]);
+	}
+
+	private static List<String> textsThatDoNotFit(net.minecraft.client.Minecraft client) {
+		List<String> result = new java.util.ArrayList<>();
+		int width = HistoricalMapMenu.INPUT_X - 84 - 4;
+		for (String lang : List.of("en_us", "pt_br")) {
+			String path = "/assets/minimapmod/lang/" + lang + ".json";
+			com.google.gson.JsonObject json;
+			try (var in = MinimapClientGameTest.class.getResourceAsStream(path)) {
+				check(in != null, "missing " + path);
+				json = com.google.gson.JsonParser.parseReader(new java.io.InputStreamReader(in,
+					java.nio.charset.StandardCharsets.UTF_8)).getAsJsonObject();
+			} catch (java.io.IOException exception) {
+				throw new java.io.UncheckedIOException(exception);
+			}
+			for (String key : json.keySet()) {
+				int maxLines;
+				if (key.startsWith("minimapmod.history.error.") || key.equals("minimapmod.history.approximate")) {
+					maxLines = 2; // second item under the cost line (an error alone would even have 3 lines)
+				} else if (key.equals("minimapmod.history.cost")) {
+					maxLines = 1;
+				} else {
+					continue;
+				}
+				// Days get 5 digits; the cost stays in 3 digits even with an extreme pixelsPerInkSac.
+				String sample = key.equals("minimapmod.history.cost") ? "999" : "99999";
+				String text = json.get(key).getAsString().replace("%s", sample);
+				int lines = client.font.split(net.minecraft.network.chat.Component.literal(text), width).size();
+				if (lines > maxLines) {
+					result.add(lang + " " + key + " (" + lines + " lines)");
+				}
+			}
+		}
+		return result;
 	}
 
 	private static ServerPlayer player(MinecraftServer server) {
