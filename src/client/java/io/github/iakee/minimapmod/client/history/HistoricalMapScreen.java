@@ -277,6 +277,12 @@ public final class HistoricalMapScreen extends AbstractContainerScreen<Historica
 		if (preview != null && preview.colors().length == HistoryGeometry.MAP_PIXELS && previewTexture != null) {
 			graphics.blit(RenderPipelines.GUI_TEXTURED, PREVIEW_TEXTURE, x, y, 0.0F, 0.0F, PREVIEW_SIZE, PREVIEW_SIZE,
 				HistoryGeometry.MAP_SIZE, HistoryGeometry.MAP_SIZE, HistoryGeometry.MAP_SIZE, HistoryGeometry.MAP_SIZE);
+			if (preview.approximate()) {
+				// Compacted day: badge on the corner; hovering the preview explains it.
+				int badgeX = x + PREVIEW_SIZE - 11;
+				graphics.fill(badgeX, y + 1, badgeX + 10, y + 11, 0xC0000000);
+				graphics.centeredText(font, "≈", badgeX + 5, y + 2, 0xFFFFC94A);
+			}
 		}
 	}
 
@@ -290,7 +296,14 @@ public final class HistoricalMapScreen extends AbstractContainerScreen<Historica
 			lines.add(Component.translatable("minimapmod.history.loading"));
 		} else if (preview != null) {
 			lines.add(Component.translatable("minimapmod.history.cost", preview.inkCost()));
-			if (preview.approximate()) {
+			// Second line: why the button is greyed out, otherwise the approximate-date warning.
+			HistoricalMapLogic.Result check = localCheck();
+			if (menu.hasResult()) {
+				lines.add(Component.translatable("minimapmod.history.error.result_occupied")
+					.withStyle(ChatFormatting.DARK_GRAY));
+			} else if (!check.ok()) {
+				lines.add(Component.translatable(check.translationKey()).withStyle(ChatFormatting.DARK_GRAY));
+			} else if (preview.approximate()) {
 				lines.add(Component.translatable("minimapmod.history.approximate", preview.effectiveDay())
 					.withStyle(ChatFormatting.GOLD));
 			}
