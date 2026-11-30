@@ -3,6 +3,7 @@ package io.github.iakee.minimapmod.client.waypoint;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import io.github.iakee.minimapmod.api.MapStateQuery;
+import io.github.iakee.minimapmod.api.ModComponents;
 import io.github.iakee.minimapmod.api.ModConfig;
 import io.github.iakee.minimapmod.waypoint.WaypointLogic;
 import io.github.iakee.minimapmod.waypoint.WaypointRenderPlanner;
@@ -43,6 +44,9 @@ public final class WaypointWorldRenderer {
 	private static final int BEAM_ALPHA = 0x70;
 	private static final int FULL_BRIGHT = 0xF000F0;
 
+	/** Color of death waypoints: pale blue-white, unlike any banner color. */
+	public static final int DEATH_COLOR = 0xDCE4FF;
+
 	private WaypointWorldRenderer() {
 	}
 
@@ -53,9 +57,6 @@ public final class WaypointWorldRenderer {
 			return;
 		}
 		List<WaypointSyncPayload.MapEntry> maps = ClientWaypointStore.maps();
-		if (maps.isEmpty()) {
-			return;
-		}
 		CameraRenderState camera = context.levelState().cameraRenderState;
 		if (camera == null || camera.pos == null) {
 			return;
@@ -78,6 +79,7 @@ public final class WaypointWorldRenderer {
 				));
 			}
 		}
+		addDeathCandidates(player.getInventory(), candidates);
 		if (candidates.isEmpty()) {
 			return;
 		}
@@ -177,6 +179,19 @@ public final class WaypointWorldRenderer {
 		consumer.addVertex(pose, bx, by, bz).setColor(argb);
 		consumer.addVertex(pose, cx, cy, cz).setColor(argb);
 		consumer.addVertex(pose, dx, dy, dz).setColor(argb);
+	}
+
+	/** D41: death locations written on the carried maps, once per death, in their own color. */
+	private static void addDeathCandidates(Inventory inventory, List<WaypointRenderPlanner.Candidate<Component>> out) {
+		Set<java.util.UUID> seen = new java.util.HashSet<>();
+		for (int slot = 0; slot < inventory.getContainerSize(); slot++) {
+			for (ModComponents.DeathMarker marker : MapStateQuery.deathMarkers(inventory.getItem(slot))) {
+				if (seen.add(marker.deathId())) {
+					out.add(new WaypointRenderPlanner.Candidate<>(marker.dimension(), marker.x(), marker.y(), marker.z(),
+						DEATH_COLOR, Component.translatable("minimapmod.death.marker_name", marker.ownerName())));
+				}
+			}
+		}
 	}
 
 	private static Set<Integer> carriedMapIds(Inventory inventory) {

@@ -1,5 +1,7 @@
 package io.github.iakee.minimapmod.client.hud;
 
+import io.github.iakee.minimapmod.client.death.DeathMarkerDecorations;
+import io.github.iakee.minimapmod.hud.HudEdgeMarkers;
 import io.github.iakee.minimapmod.api.ModConfig;
 import io.github.iakee.minimapmod.hud.HudCorner;
 import io.github.iakee.minimapmod.hud.HudMapCandidate;
@@ -85,7 +87,12 @@ public final class MinimapHudRenderer implements HudElement {
 		int mapX = corner.computeX(graphics.guiWidth(), mapSize, SCREEN_MARGIN);
 		int mapY = corner.computeY(graphics.guiHeight(), totalHeight, SCREEN_MARGIN);
 
-		minecraft.getMapRenderer().extractRenderState(mapId, mapData, this.fullMapRenderState);
+		io.github.iakee.minimapmod.client.map.MapStackContext.set(player.getInventory().getItem(candidate.slotIndex()));
+		try {
+			minecraft.getMapRenderer().extractRenderState(mapId, mapData, this.fullMapRenderState);
+		} finally {
+			io.github.iakee.minimapmod.client.map.MapStackContext.clear();
+		}
 		if (candidate.historical()) {
 			this.fullMapRenderState.decorations.clear();
 		}
@@ -121,7 +128,66 @@ public final class MinimapHudRenderer implements HudElement {
 			playerYaw
 		);
 
+		renderEdgeMarkers(graphics, selection, mapX, mapY, mapSize, opacity, rotate, circle, playerYaw, zoom);
+
 		renderFooter(graphics, minecraft.font, footerLines, mapX, mapY + mapSize + 4, mapSize, opacity, candidate.historical());
+	}
+
+	/** E4.5/E10.8: banners and death markers outside the visible part are pinned to the border with a pointer. */
+	private void renderEdgeMarkers(
+		GuiGraphicsExtractor graphics,
+		HudMapSelection selection,
+		int mapX,
+		int mapY,
+		int mapSize,
+		float opacity,
+		boolean rotate,
+		boolean circle,
+		float playerYaw,
+		float zoom
+	) {
+		if (this.fullMapRenderState.decorations.isEmpty()) {
+			return;
+		}
+		float centerX = mapX + mapSize * 0.5F;
+		float centerY = mapY + mapSize * 0.5F;
+		float mapScale = (mapSize / (float) HudMapCandidate.MAP_PIXEL_SIZE) * zoom;
+		float rotation = rotate ? (float) Math.toRadians(HudMapSelector.mapRotationDegrees(playerYaw, true)) : 0.0F;
+		float cos = (float) Math.cos(rotation);
+		float sin = (float) Math.sin(rotation);
+		float focusX = (float) selection.focusMapPixelX();
+		float focusZ = (float) selection.focusMapPixelZ();
+		int tint = ARGB.white(opacity);
+		int pointer = ARGB.color(Mth.clamp(Math.round(opacity * 255.0F), 25, 255), 0x20, 0x20, 0x20);
+		for (MapRenderState.MapDecorationRenderState decoration : this.fullMapRenderState.decorations) {
+			if (decoration.atlasSprite == null || !isEdgeMarker(decoration)) {
+				continue;
+			}
+			float px = (decoration.x / 2.0F + 64.0F - focusX) * mapScale;
+			float pz = (decoration.y / 2.0F + 64.0F - focusZ) * mapScale;
+			float dx = px * cos - pz * sin;
+			float dy = px * sin + pz * cos;
+			HudEdgeMarkers.Edge edge = HudEdgeMarkers.edge(dx, dy, mapSize * 0.5F, circle, circle ? 5.0F : 2.0F, 7.0F);
+			if (edge == null) {
+				continue;
+			}
+			graphics.pose().pushMatrix();
+			graphics.pose().translate(centerX + edge.x(), centerY + edge.y());
+			graphics.pose().pushMatrix();
+			graphics.pose().rotate(edge.angle());
+			graphics.fill(4, -2, 5, 3, pointer);
+			graphics.fill(5, -1, 6, 2, pointer);
+			graphics.fill(6, 0, 7, 1, pointer);
+			graphics.pose().popMatrix();
+			graphics.pose().scale(3.0F, 3.0F);
+			graphics.blitSprite(RenderPipelines.GUI_TEXTURED, decoration.atlasSprite, -1, -1, 2, 2, tint);
+			graphics.pose().popMatrix();
+		}
+	}
+
+	private static boolean isEdgeMarker(MapRenderState.MapDecorationRenderState decoration) {
+		Identifier sprite = decoration.atlasSprite.contents().name();
+		return sprite.getPath().startsWith("banner_") || sprite.equals(DeathMarkerDecorations.SPRITE);
 	}
 
 	private boolean shouldRenderHud(Minecraft minecraft) {

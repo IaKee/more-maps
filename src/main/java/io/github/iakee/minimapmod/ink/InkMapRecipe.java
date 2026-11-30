@@ -49,6 +49,7 @@ public final class InkMapRecipe extends CustomRecipe {
 		int charge = Math.max(0, ModConfig.get().ink().pixelsPerInkSac());
 		int ink = (int) Math.min(Integer.MAX_VALUE, (long) oldInk + charge);
 		result.set(ModComponents.INK_STATE, new InkState(true, ink, MapMode.DRAWING));
+		result.remove(ModComponents.FINALIZED_DAY);
 		return result;
 	}
 

@@ -2,6 +2,7 @@ package io.github.iakee.minimapmod;
 
 import io.github.iakee.minimapmod.api.ModComponents;
 import io.github.iakee.minimapmod.api.ModConfig;
+import io.github.iakee.minimapmod.death.DeathModule;
 import io.github.iakee.minimapmod.history.HistoryModule;
 import io.github.iakee.minimapmod.ink.InkModule;
 import io.github.iakee.minimapmod.night.NightModule;
@@ -24,5 +25,6 @@ public final class MinimapMod implements ModInitializer {
 		WaypointModule.init();
 		HistoryModule.init();
 		NightModule.init();
+		DeathModule.init();
 	}
 }

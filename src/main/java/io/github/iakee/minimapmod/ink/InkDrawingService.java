@@ -1,12 +1,13 @@
 package io.github.iakee.minimapmod.ink;
 
 import io.github.iakee.minimapmod.api.MapEvents;
+import io.github.iakee.minimapmod.death.DeathService;
+import io.github.iakee.minimapmod.scales.hires.HiResService;
 import io.github.iakee.minimapmod.api.MapStateQuery;
 import io.github.iakee.minimapmod.api.ModComponents;
 import io.github.iakee.minimapmod.api.ModComponents.InkState;
 import io.github.iakee.minimapmod.api.ModComponents.MapMode;
 import io.github.iakee.minimapmod.api.ModConfig;
-import java.util.Arrays;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
@@ -49,12 +50,14 @@ public final class InkDrawingService {
 			stack.set(ModComponents.INK_STATE, new InkState(true, ready.inkPixels(), MapMode.DRAWING));
 		}
 
+		DeathService.syncDrawingMap(stack, level, data);
+
 		byte[] before = data.colors.clone();
-		mapItem.update(level, player, data);
-		int[] newPixels = InkLogic.findNewPixels(before, data.colors);
-		if (newPixels.length == 0) {
-			return;
+		HiResService.Draw hiResDraw = HiResService.draw(stack, level, player, data);
+		if (hiResDraw == null) {
+			mapItem.update(level, player, data);
 		}
+		int[] newPixels = InkLogic.findNewPixels(before, data.colors);
 
 		InkLogic.SpendResult spent = InkLogic.spend(
 			ready.inkPixels(),
@@ -64,25 +67,31 @@ public final class InkDrawingService {
 		);
 		consumeInkSacs(player, spent.sacsConsumed());
 
-		if (spent.acceptedPixels() < newPixels.length) {
-			for (int position = spent.acceptedPixels(); position < newPixels.length; position++) {
-				int index = newPixels[position];
-				data.setColor(index % MAP_WIDTH, index / MAP_WIDTH, before[index]);
+		for (int position = spent.acceptedPixels(); position < newPixels.length; position++) {
+			int index = newPixels[position];
+			data.setColor(index % MAP_WIDTH, index / MAP_WIDTH, before[index]);
+			if (hiResDraw != null) {
+				hiResDraw.refuse(index);
 			}
-			newPixels = Arrays.copyOf(newPixels, spent.acceptedPixels());
+		}
+		if (hiResDraw != null) {
+			hiResDraw.commit();
 		}
 
-		if (spent.finalized()) {
-			stack.set(ModComponents.INK_STATE, new InkState(false, 0, MapMode.FINALIZED));
-		} else {
+		boolean finalizedNow = newPixels.length > 0 && spent.finalized();
+		if (finalizedNow) {
+			InkFinalization.markFinalized(stack, level);
+		} else if (newPixels.length > 0) {
 			stack.set(ModComponents.INK_STATE, new InkState(true, spent.inkPixels(), MapMode.DRAWING));
 		}
 
+		// D44 (Q-F): the history also records repaints of pixels that already had a color.
+		int[] changedPixels = InkLogic.findChangedPixels(before, data.colors);
 		MapId id = stack.get(DataComponents.MAP_ID);
-		if (id != null && newPixels.length > 0) {
-			MapEvents.PIXELS_DRAWN.invoker().onPixelsDrawn(level, id, data, newPixels);
+		if (id != null && changedPixels.length > 0) {
+			MapEvents.PIXELS_DRAWN.invoker().onPixelsDrawn(level, id, data, changedPixels);
 		}
-		if (spent.finalized()) {
+		if (finalizedNow) {
 			MapEvents.MAP_FINALIZED.invoker().onMapFinalized(player, stack, data);
 		}
 	}
@@ -117,7 +126,7 @@ public final class InkDrawingService {
 	}
 
 	private static void finalizeMap(ItemStack stack, ServerPlayer player, MapItemSavedData data) {
-		stack.set(ModComponents.INK_STATE, new InkState(false, 0, MapMode.FINALIZED));
+		InkFinalization.markFinalized(stack, player.level());
 		MapEvents.MAP_FINALIZED.invoker().onMapFinalized(player, stack, data);
 	}
 }

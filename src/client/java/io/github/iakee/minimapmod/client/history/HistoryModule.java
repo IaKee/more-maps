@@ -5,5 +5,6 @@ public final class HistoryModule {
 	}
 
 	public static void initClient() {
+		HistoryClient.init();
 	}
 }

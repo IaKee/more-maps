@@ -79,4 +79,12 @@ class InkLogicTest {
 	void pixelArraysMustHaveEqualLengths() {
 		assertThrows(IllegalArgumentException.class, () -> InkLogic.findNewPixels(new byte[1], new byte[2]));
 	}
+
+	@Test
+	void changedPixelsIncludeNewPixelsAndRepaintsButNotErasures() {
+		byte[] before = {0, 4, 8, 0, 5};
+		byte[] after = {3, 4, 9, 0, 0};
+
+		assertArrayEquals(new int[] {0, 2}, InkLogic.findChangedPixels(before, after));
+	}
 }

@@ -30,5 +30,24 @@ class ModConfigTest {
 		assertEquals(1024, config.waypoint().maxRenderDistance());
 		assertEquals(4, config.waypoint().hideWithin());
 		assertEquals(512, config.history().maxDiskMb());
+		assertTrue(config.scales().hiResEnabled());
+		assertEquals(256, config.scales().resolutionByScale().get("5"));
+		assertEquals(512, config.scales().resolutionByScale().get("6"));
+		assertEquals(16, config.scales().clientTextureCacheSize());
+		assertEquals(6, config.night().minLightLevel());
+		assertTrue(config.death().enabled());
+		assertEquals(7, config.death().forgetEndedAfterDays());
+	}
+
+	@Test
+	void resolutionByScaleIsReadFromJson(@TempDir Path tempDir) throws IOException {
+		Path path = tempDir.resolve("minimapmod.json");
+		Files.writeString(path, "{\"scales\": {\"resolutionByScale\": {\"5\": 128, \"x\": 3, \"8\": 1024}}}");
+
+		ModConfig config = ModConfig.read(path);
+
+		assertEquals(128, config.scales().resolutionByScale().get("5"));
+		assertEquals(1024, config.scales().resolutionByScale().get("8"));
+		assertFalse(config.scales().resolutionByScale().containsKey("x"));
 	}
 }

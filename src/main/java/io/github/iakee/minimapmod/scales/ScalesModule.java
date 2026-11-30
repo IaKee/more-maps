@@ -5,5 +5,6 @@ public final class ScalesModule {
 	}
 
 	public static void init() {
+		io.github.iakee.minimapmod.scales.hires.HiResSyncService.init();
 	}
 }

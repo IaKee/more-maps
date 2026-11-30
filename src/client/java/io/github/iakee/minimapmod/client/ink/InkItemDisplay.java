@@ -30,7 +30,19 @@ public final class InkItemDisplay {
 	}
 
 	public static void appendTooltip(ItemStack stack, List<Component> lines) {
-		if (!stack.is(Items.FILLED_MAP) || MapStateQuery.isHistorical(stack) || MapStateQuery.isNight(stack)) {
+		if (!stack.is(Items.FILLED_MAP)) {
+			return;
+		}
+		ModComponents.NightMap night = stack.get(ModComponents.NIGHT);
+		if (night != null && night.day() >= 0) {
+			lines.add(Component.translatable("minimapmod.night.tooltip", night.day(), night.lights().size())
+				.withStyle(ChatFormatting.BLUE));
+		}
+		for (ModComponents.DeathMarker marker : MapStateQuery.deathMarkers(stack)) {
+			lines.add(Component.translatable("minimapmod.death.tooltip", marker.x(), marker.y(), marker.z(),
+				marker.day()).withStyle(ChatFormatting.GRAY));
+		}
+		if (MapStateQuery.isHistorical(stack) || MapStateQuery.isNight(stack)) {
 			return;
 		}
 		InkState state = stack.get(ModComponents.INK_STATE);

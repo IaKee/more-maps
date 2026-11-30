@@ -64,3 +64,17 @@ jar {
 		rename { "${it}_${archivesName}" }
 	}
 }
+
+// Client game test (src/gametest): opens a real client and world to exercise ink, history and the
+// historical map screen end to end. Run with `gradlew.bat runClientGameTest`; not part of `build`.
+fabricApi {
+	configureTests {
+		createSourceSet = true
+		modId = "minimapmod-gametest"
+		enableGameTests = false
+		enableClientGameTests = true
+		// The dedicated-server game test needs the Minecraft EULA accepted. Off by default: whoever runs it
+		// agrees explicitly with `-Pminimapmod.acceptEula=true` (https://aka.ms/MinecraftEULA).
+		eula = providers.gradleProperty("minimapmod.acceptEula").map { it.toBoolean() }.orElse(false)
+	}
+}

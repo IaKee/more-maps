@@ -5,5 +5,6 @@ public final class ScalesModule {
 	}
 
 	public static void initClient() {
+		HiResClientStore.init();
 	}
 }
