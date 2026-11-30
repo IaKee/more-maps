@@ -137,6 +137,14 @@ public final class MinimapClientGameTest implements FabricClientGameTest {
 			}
 			context.waitTicks(2);
 			check(context.computeOnClient(client -> screen(client).scrollOffset()) == 0, "scrolling up should return");
+			// Fast clicking: previews are coalesced on the server, and the last click wins.
+			for (int click = 0; click < 20; click++) {
+				clickDayRow(context, click % 2);
+			}
+			clickDayRow(context, 2);
+			context.waitTicks(40);
+			check(Long.valueOf(day1 - 2).equals(context.computeOnClient(client -> screen(client).previewDay())),
+				"after fast clicks the preview should be the last clicked day " + (day1 - 2));
 			clickDayRow(context, 0);
 			context.waitTicks(20);
 			check(Long.valueOf(day1).equals(context.computeOnClient(client -> screen(client).previewDay())),

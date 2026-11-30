@@ -40,8 +40,12 @@ public final class HistoricalMapService {
 
 	/** Players with a snapshot request in flight: ignore spam clicks until it answers. */
 	private static final Map<UUID, Boolean> PENDING_CREATE = new ConcurrentHashMap<>();
-	/** Latest preview request per player, so an older, slower answer never replaces a newer one. */
-	private static final Map<UUID, Long> PREVIEW_GENERATION = new ConcurrentHashMap<>();
+	/**
+	 * At most one preview snapshot in flight per player; while it runs only the latest new request is kept, so a
+	 * client clicking (or spamming packets) through the list never piles work on the history IO thread.
+	 */
+	private static final Map<UUID, Boolean> PREVIEW_IN_FLIGHT = new ConcurrentHashMap<>();
+	private static final Map<UUID, HistoryPayloads.SelectDay> PREVIEW_QUEUED = new ConcurrentHashMap<>();
 
 	private HistoricalMapService() {
 	}
@@ -94,22 +98,35 @@ public final class HistoricalMapService {
 		if (menu == null) {
 			return;
 		}
-		long generation = PREVIEW_GENERATION.merge(player.getUUID(), 1L, Long::sum);
+		if (PREVIEW_IN_FLIGHT.putIfAbsent(player.getUUID(), Boolean.TRUE) != null) {
+			PREVIEW_QUEUED.put(player.getUUID(), request);
+			return;
+		}
 		Template template = template(player, menu);
 		String refusal = refusal(player, request.day(), template);
 		if (refusal != null) {
 			send(player, emptyPreview(request, refusal));
+			finishPreview(player);
 			return;
 		}
 		withSnapshot(player, template, request.day(), snapshot -> {
-			if (PREVIEW_GENERATION.getOrDefault(player.getUUID(), 0L) != generation
-				|| menu(player, request.containerId()) == null) {
-				return;
+			if (menu(player, request.containerId()) != null && !PREVIEW_QUEUED.containsKey(player.getUUID())) {
+				int cost = HistoricalMapLogic.inkCost(snapshot.paintedPixels(),
+					ModConfig.get().ink().pixelsPerInkSac());
+				send(player, new HistoryPayloads.Preview(request.containerId(), request.day(), snapshot.colors(),
+					snapshot.paintedPixels(), snapshot.approximate(), snapshot.effectiveDay(), cost, ""));
 			}
-			int cost = HistoricalMapLogic.inkCost(snapshot.paintedPixels(), ModConfig.get().ink().pixelsPerInkSac());
-			send(player, new HistoryPayloads.Preview(request.containerId(), request.day(), snapshot.colors(),
-				snapshot.paintedPixels(), snapshot.approximate(), snapshot.effectiveDay(), cost, ""));
-		});
+			finishPreview(player);
+		}, () -> finishPreview(player));
+	}
+
+	/** Server thread: frees the player's preview slot and runs the request that arrived meanwhile, if any. */
+	private static void finishPreview(ServerPlayer player) {
+		PREVIEW_IN_FLIGHT.remove(player.getUUID());
+		HistoryPayloads.SelectDay next = PREVIEW_QUEUED.remove(player.getUUID());
+		if (next != null && !player.isRemoved()) {
+			preview(player, next);
+		}
 	}
 
 	private static HistoryPayloads.Preview emptyPreview(HistoryPayloads.SelectDay request, String status) {
