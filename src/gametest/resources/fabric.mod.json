@@ -10,7 +10,8 @@
       "io.github.iakee.minimapmod.gametest.MinimapClientGameTest",
       "io.github.iakee.minimapmod.gametest.HighScaleClientGameTest",
       "io.github.iakee.minimapmod.gametest.ScalesAndWaypointClientGameTest",
-      "io.github.iakee.minimapmod.gametest.InkAndHudClientGameTest"
+      "io.github.iakee.minimapmod.gametest.InkAndHudClientGameTest",
+      "io.github.iakee.minimapmod.gametest.NightDeathHiResClientGameTest"
     ]
   },
   "depends": {
