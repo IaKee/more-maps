@@ -6,11 +6,14 @@ import io.github.iakee.minimapmod.api.ModComponents.MapMode;
 import io.github.iakee.minimapmod.client.history.HistoricalMapScreen;
 import io.github.iakee.minimapmod.history.HistoricalMapMenu;
 import io.github.iakee.minimapmod.history.HistoryService;
+import java.nio.file.Files;
+import java.nio.file.Path;
 import java.util.List;
 import net.fabricmc.fabric.api.client.gametest.v1.FabricClientGameTest;
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
 import net.fabricmc.fabric.api.client.gametest.v1.context.TestServerContext;
 import net.fabricmc.fabric.api.client.gametest.v1.context.TestSingleplayerContext;
+import net.fabricmc.fabric.api.client.gametest.v1.world.TestWorldSave;
 import net.minecraft.client.gui.screens.inventory.CartographyTableScreen;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.component.DataComponents;
@@ -31,7 +34,10 @@ import net.minecraft.world.level.saveddata.maps.MapItemSavedData;
 public final class MinimapClientGameTest implements FabricClientGameTest {
 	@Override
 	public void runTest(ClientGameTestContext context) {
+		TestWorldSave save;
+		long[] days = new long[2];
 		try (TestSingleplayerContext singleplayer = context.worldBuilder().create()) {
+			save = singleplayer.getWorldSave();
 			singleplayer.getConnection().waitForChunksRender();
 			TestServerContext server = singleplayer.getServer();
 			server.runCommand("gamemode creative @a");
@@ -59,6 +65,8 @@ public final class MinimapClientGameTest implements FabricClientGameTest {
 			server.runCommand("tp @a ~30 ~ ~");
 			context.waitTicks(120);
 			long day1 = server.computeOnServer(HistoryService::currentDay);
+			days[0] = day0;
+			days[1] = day1;
 			check(day1 == day0 + 1, "day did not advance: " + day0 + " -> " + day1);
 			List<Long> onlineAfter = server.computeOnServer(s -> HistoryService.daysOnline(player(s).getUUID()));
 			check(onlineAfter.contains(day1), "presence of day " + day1 + " not recorded: " + onlineAfter);
@@ -116,7 +124,41 @@ public final class MinimapClientGameTest implements FabricClientGameTest {
 				check(menu.getSlot(HistoricalMapMenu.INK_SLOT).getItem().getCount() < 8, "ink not consumed");
 				check(!menu.getSlot(HistoricalMapMenu.TEMPLATE_SLOT).getItem().isEmpty(), "template was consumed");
 			});
-			context.setScreen(() -> null);
+			// Close like ESC does: the server gives the inputs and the result back to the inventory.
+			server.runOnServer(s -> player(s).closeContainer());
+			context.waitTicks(5);
+		}
+
+		// 6. Reopen the world: the history engine restarts and keeps presence and pixels; the historical map
+		//    (returned to the inventory when the menu closed) keeps its locked data.
+		Path history = save.getSaveDirectory().resolve("data").resolve("minimapmod").resolve("history");
+		check(Files.isRegularFile(history.resolve("presence.dat")), "presence.dat not written on shutdown");
+		check(Files.isRegularFile(history.resolve("meta.dat")), "meta.dat not written on shutdown");
+		check(Files.isDirectory(history.resolve("regions").resolve("minecraft").resolve("overworld")),
+			"no overworld region files written");
+		try (TestSingleplayerContext reopened = save.open()) {
+			reopened.getConnection().waitForChunksRender();
+			reopened.getServer().runOnServer(s -> {
+				ServerPlayer player = player(s);
+				List<Long> online = HistoryService.daysOnline(player.getUUID());
+				check(online.contains(days[0]) && online.contains(days[1]), "presence lost after reopening: " + online);
+				ItemStack template = player.getInventory().getItem(9);
+				MapItemSavedData data = MapItem.getSavedData(template, player.level());
+				check(data != null, "template map lost");
+				int painted = HistoryService.snapshot(data.dimension, data.centerX, data.centerZ, data.scale, days[1])
+					.paintedPixels();
+				check(painted > 0, "history snapshot empty after reopening");
+				ItemStack historical = ItemStack.EMPTY;
+				for (int slot = 0; slot < player.getInventory().getContainerSize(); slot++) {
+					if (player.getInventory().getItem(slot).has(ModComponents.HISTORICAL)) {
+						historical = player.getInventory().getItem(slot);
+					}
+				}
+				check(!historical.isEmpty(), "historical map was not returned to the inventory");
+				MapItemSavedData historicalData = MapItem.getSavedData(historical, player.level());
+				check(historicalData != null && historicalData.locked && painted(s, historical) > 0,
+					"historical map data not persisted");
+			});
 		}
 	}
 
