@@ -39,6 +39,7 @@ public final class HistoryModule {
 			markPresence(handler.getPlayer(), HistoryService.currentDay(server)));
 		ServerTickEvents.END_SERVER_TICK.register(HistoryModule::tick);
 		MapEvents.PIXELS_DRAWN.register(HistoryModule::onPixelsDrawn);
+		HistoricalMapService.init();
 	}
 
 	/** {@code <world>/data/minimapmod/history/}. */

@@ -25,5 +25,30 @@
   "minimapmod.scales.cartography.cannot_zoom_night": "Night maps cannot be zoomed out",
 
   "minimapmod.waypoint.label": "%s (%s m)",
-  "minimapmod.waypoint.distance": "%s m"
+  "minimapmod.waypoint.distance": "%s m",
+
+  "minimapmod.history.screen.title": "Historical Map",
+  "minimapmod.history.map_name": "Historical Map — Day %s",
+  "minimapmod.history.button.open": "History",
+  "minimapmod.history.button.open.tooltip": "Draw a map of how this area looked on a day you were online",
+  "minimapmod.history.button.draw": "Draw",
+  "minimapmod.history.day": "Day %s",
+  "minimapmod.history.no_days": "No days recorded yet",
+  "minimapmod.history.loading": "Loading...",
+  "minimapmod.history.cost": "Ink: %s sac(s)",
+  "minimapmod.history.approximate": "Approx.: end of day %s",
+  "minimapmod.history.approximate.tooltip": "Approximate date: old days were merged to save disk space, so this map shows the end of day %s",
+  "minimapmod.history.slot.template": "Template map (not consumed)",
+  "minimapmod.history.slot.empty_map": "Empty map",
+  "minimapmod.history.slot.clock": "Clock",
+  "minimapmod.history.slot.ink": "Ink sacs",
+  "minimapmod.history.slot.result": "Historical map",
+  "minimapmod.history.error.day_not_allowed": "You were not online on this day",
+  "minimapmod.history.error.missing_template": "Place a template map",
+  "minimapmod.history.error.missing_empty_map": "Missing an empty map",
+  "minimapmod.history.error.missing_clock": "Missing a clock",
+  "minimapmod.history.error.not_enough_ink": "Not enough ink sacs",
+  "minimapmod.history.error.no_history": "Map history is not available",
+  "minimapmod.history.error.template_changed": "The template map changed; try again",
+  "minimapmod.history.error.result_occupied": "Take the map from the result slot first"
 }

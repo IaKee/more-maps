@@ -25,5 +25,30 @@
   "minimapmod.scales.cartography.cannot_zoom_night": "Mapas noturnos não podem ser ampliados",
 
   "minimapmod.waypoint.label": "%s (%s m)",
-  "minimapmod.waypoint.distance": "%s m"
+  "minimapmod.waypoint.distance": "%s m",
+
+  "minimapmod.history.screen.title": "Mapa histórico",
+  "minimapmod.history.map_name": "Mapa histórico — Dia %s",
+  "minimapmod.history.button.open": "Histórico",
+  "minimapmod.history.button.open.tooltip": "Desenhar um mapa de como esta área estava num dia em que você esteve online",
+  "minimapmod.history.button.draw": "Desenhar",
+  "minimapmod.history.day": "Dia %s",
+  "minimapmod.history.no_days": "Nenhum dia registrado ainda",
+  "minimapmod.history.loading": "Carregando...",
+  "minimapmod.history.cost": "Tinta: %s saco(s)",
+  "minimapmod.history.approximate": "Aprox.: fim do dia %s",
+  "minimapmod.history.approximate.tooltip": "Data aproximada: os dias antigos foram compactados para economizar disco, então este mapa mostra o fim do dia %s",
+  "minimapmod.history.slot.template": "Mapa molde (não é consumido)",
+  "minimapmod.history.slot.empty_map": "Mapa vazio",
+  "minimapmod.history.slot.clock": "Relógio",
+  "minimapmod.history.slot.ink": "Sacos de tinta",
+  "minimapmod.history.slot.result": "Mapa histórico",
+  "minimapmod.history.error.day_not_allowed": "Você não esteve online neste dia",
+  "minimapmod.history.error.missing_template": "Coloque um mapa molde",
+  "minimapmod.history.error.missing_empty_map": "Falta um mapa vazio",
+  "minimapmod.history.error.missing_clock": "Falta um relógio",
+  "minimapmod.history.error.not_enough_ink": "Sacos de tinta insuficientes",
+  "minimapmod.history.error.no_history": "O histórico de mapas não está disponível",
+  "minimapmod.history.error.template_changed": "O mapa molde mudou; tente de novo",
+  "minimapmod.history.error.result_occupied": "Retire primeiro o mapa do slot de resultado"
 }
