@@ -140,6 +140,34 @@ public final class InkAndHudClientGameTest implements FabricClientGameTest {
 			server.runCommand("execute in minecraft:the_nether run tp @a 0 70 0");
 			context.waitTicks(100);
 			context.takeScreenshot("minimapmod-hud-04-nether");
+			boolean shownWithoutNetherMap = context.computeOnClient(client -> io.github.iakee.minimapmod.client.hud
+				.HudModule.getState().isVisible());
+			check(shownWithoutNetherMap, "HUD state should stay enabled; only the render hides without a map");
+
+			// A drawing map of the Nether, in the Nether, is shown and draws there (E1.2, D7).
+			server.runOnServer(s -> {
+				ServerPlayer player = player(s);
+				ItemStack map = MapItem.create(player.level(), player.getBlockX(), player.getBlockZ(), (byte) 0, true,
+					false);
+				map.set(ModComponents.INK_STATE, new InkState(true, 4096, MapMode.DRAWING));
+				player.getInventory().setItem(MAP_SLOT + 1, map);
+			});
+			context.waitTicks(100);
+			server.runOnServer(s -> {
+				ServerPlayer player = player(s);
+				ItemStack map = player.getInventory().getItem(MAP_SLOT + 1);
+				MapItemSavedData data = MapItem.getSavedData(map, player.level());
+				check(data != null && data.dimension.equals(net.minecraft.world.level.Level.NETHER),
+					"nether map data missing or in the wrong dimension");
+				int count = 0;
+				for (byte color : data.colors) {
+					if (color != 0) {
+						count++;
+					}
+				}
+				check(count > 0, "nether map did not draw in the nether");
+			});
+			context.takeScreenshot("minimapmod-hud-05-nether-map");
 		}
 	}
 

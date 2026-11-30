@@ -100,6 +100,17 @@ public final class MinimapClientGameTest implements FabricClientGameTest {
 			context.waitTicks(40);
 			context.takeScreenshot("minimapmod-03-history-screen");
 
+			// E8.5 with the mouse: click the second row (Day 0), then the first row (Day 1) again.
+			clickDayRow(context, 1);
+			context.waitTicks(20);
+			check(Long.valueOf(day0).equals(context.computeOnClient(client -> screen(client).previewDay())),
+				"clicking the second row did not preview day " + day0);
+			context.takeScreenshot("minimapmod-03b-history-day0");
+			clickDayRow(context, 0);
+			context.waitTicks(20);
+			check(Long.valueOf(day1).equals(context.computeOnClient(client -> screen(client).previewDay())),
+				"clicking the first row did not preview day " + day1);
+
 			// 5. Draw: a new locked map with HISTORICAL(day1) and the snapshot colors appears in the result slot.
 			context.clickScreenButton("minimapmod.history.button.draw");
 			context.waitTicks(40);
@@ -123,6 +134,15 @@ public final class MinimapClientGameTest implements FabricClientGameTest {
 					"empty map not consumed");
 				check(menu.getSlot(HistoricalMapMenu.INK_SLOT).getItem().getCount() < 8, "ink not consumed");
 				check(!menu.getSlot(HistoricalMapMenu.TEMPLATE_SLOT).getItem().isEmpty(), "template was consumed");
+
+				// Shift + click: a clock goes to the clock slot, an unrelated item stays in the inventory.
+				player.getInventory().setItem(0, new ItemStack(Items.CLOCK));
+				player.getInventory().setItem(1, new ItemStack(Items.STONE));
+				menu.quickMoveStack(player, HOTBAR_START);
+				menu.quickMoveStack(player, HOTBAR_START + 1);
+				check(menu.getSlot(HistoricalMapMenu.CLOCK_SLOT).getItem().getCount() == 2,
+					"shift + click did not move the clock to its slot");
+				check(player.getInventory().getItem(1).is(Items.STONE), "shift + click moved an unrelated item");
 			});
 			// Close like ESC does: the server gives the inputs and the result back to the inventory.
 			server.runOnServer(s -> player(s).closeContainer());
@@ -160,6 +180,26 @@ public final class MinimapClientGameTest implements FabricClientGameTest {
 					"historical map data not persisted");
 			});
 		}
+	}
+
+	/** Menu index of hotbar slot 0: 5 inputs/result + 27 main inventory slots. */
+	private static final int HOTBAR_START = 5 + 27;
+
+	private static HistoricalMapScreen screen(net.minecraft.client.Minecraft client) {
+		return (HistoricalMapScreen) client.gui.screen();
+	}
+
+	/** Moves the real cursor over a row of the day list and clicks it (window pixels = GUI pixels × scale). */
+	private static void clickDayRow(ClientGameTestContext context, int row) {
+		double[] pos = context.computeOnClient(client -> {
+			HistoricalMapScreen screen = screen(client);
+			double scale = client.getWindow().getGuiScale();
+			int left = (screen.width - HistoricalMapMenu.IMAGE_WIDTH) / 2;
+			int top = (screen.height - HistoricalMapMenu.IMAGE_HEIGHT) / 2;
+			return new double[] {(left + 30) * scale, (top + 18 + row * 11 + 5) * scale};
+		});
+		context.getInput().setCursorPos(pos[0], pos[1]);
+		context.getInput().pressMouse(0);
 	}
 
 	private static ServerPlayer player(MinecraftServer server) {

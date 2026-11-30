@@ -84,6 +84,16 @@ public final class HistoricalMapScreen extends AbstractContainerScreen<Historica
 		updateButton();
 	}
 
+	/** Day selected in the list, or {@code null} (read-only, for tests). */
+	public Long selectedDay() {
+		return selectedDay;
+	}
+
+	/** Day of the preview on screen, or {@code null} while none arrived (read-only, for tests). */
+	public Long previewDay() {
+		return preview == null ? null : preview.day();
+	}
+
 	// ------------------------------------------------------------------ packets
 
 	void acceptDays(HistoryPayloads.Days payload) {
