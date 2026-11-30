@@ -1,6 +1,7 @@
 package io.github.iakee.minimapmod.ink;
 
 import io.github.iakee.minimapmod.api.MapEvents;
+import io.github.iakee.minimapmod.death.DeathService;
 import io.github.iakee.minimapmod.api.MapStateQuery;
 import io.github.iakee.minimapmod.api.ModComponents;
 import io.github.iakee.minimapmod.api.ModComponents.InkState;
@@ -47,6 +48,8 @@ public final class InkDrawingService {
 		if (ready.inkPixels() != state.inkPixels()) {
 			stack.set(ModComponents.INK_STATE, new InkState(true, ready.inkPixels(), MapMode.DRAWING));
 		}
+
+		DeathService.syncDrawingMap(stack, level, data);
 
 		byte[] before = data.colors.clone();
 		mapItem.update(level, player, data);

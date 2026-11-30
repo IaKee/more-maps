@@ -23,7 +23,9 @@
     "minimapmod.history.mixins.json",
     { "config": "minimapmod.history.client.mixins.json", "environment": "client" },
     "minimapmod.night.mixins.json",
-    { "config": "minimapmod.night.client.mixins.json", "environment": "client" }
+    { "config": "minimapmod.night.client.mixins.json", "environment": "client" },
+    "minimapmod.death.mixins.json",
+    { "config": "minimapmod.death.client.mixins.json", "environment": "client" }
   ],
   "depends": {
     "fabricloader": ">=0.20.1",

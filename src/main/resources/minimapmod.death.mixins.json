@@ -1,0 +1,14 @@
+{
+  "required": true,
+  "package": "io.github.iakee.minimapmod.mixin.death",
+  "compatibilityLevel": "JAVA_25",
+  "mixins": [
+    "ItemEntityMergeMixin",
+    "LivingEntityDropMixin",
+    "PlayerDeathDropMixin"
+  ],
+  "client": [],
+  "injectors": {
+    "defaultRequire": 1
+  }
+}

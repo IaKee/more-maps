@@ -2,6 +2,7 @@ package io.github.iakee.minimapmod.client.map;
 
 import io.github.iakee.minimapmod.api.ModComponents;
 import io.github.iakee.minimapmod.api.ModComponents.NightMap;
+import io.github.iakee.minimapmod.client.death.DeathMarkerDecorations;
 import io.github.iakee.minimapmod.client.night.NightMapTextures;
 import io.github.iakee.minimapmod.night.NightLogic;
 import net.minecraft.client.renderer.state.MapRenderState;
@@ -27,6 +28,7 @@ public final class MapRenderOverrides {
 				state.texture = texture;
 			}
 		}
+		DeathMarkerDecorations.add(stack, data, state);
 	}
 
 	public static void clear() {
