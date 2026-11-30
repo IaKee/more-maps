@@ -1,0 +1,34 @@
+{
+  "schemaVersion": 1,
+  "id": "minimapmod",
+  "version": "${version}",
+  "name": "Minimap Mod",
+  "description": "A canonical map-powered minimap for Minecraft.",
+  "authors": ["Giordano Souza"],
+  "license": "MIT",
+  "icon": "assets/minimapmod/icon.png",
+  "environment": "*",
+  "entrypoints": {
+    "main": ["io.github.iakee.minimapmod.MinimapMod"],
+    "client": ["io.github.iakee.minimapmod.client.MinimapModClient"]
+  },
+  "mixins": [
+    "minimapmod.ink.mixins.json",
+    { "config": "minimapmod.ink.client.mixins.json", "environment": "client" },
+    { "config": "minimapmod.hud.client.mixins.json", "environment": "client" },
+    "minimapmod.scales.mixins.json",
+    { "config": "minimapmod.scales.client.mixins.json", "environment": "client" },
+    "minimapmod.waypoint.mixins.json",
+    { "config": "minimapmod.waypoint.client.mixins.json", "environment": "client" },
+    "minimapmod.history.mixins.json",
+    { "config": "minimapmod.history.client.mixins.json", "environment": "client" },
+    "minimapmod.night.mixins.json",
+    { "config": "minimapmod.night.client.mixins.json", "environment": "client" }
+  ],
+  "depends": {
+    "fabricloader": ">=0.20.1",
+    "fabric-api": ">=0.167.0+26.3",
+    "minecraft": "~26.3",
+    "java": ">=25"
+  }
+}
