@@ -43,7 +43,9 @@ public final class HistoricalMapScreen extends AbstractContainerScreen<Historica
 	private static final int PREVIEW_X = 84;
 	private static final int PREVIEW_Y = 18;
 	private static final int PREVIEW_SIZE = 96;
-	private static final int TEXT_Y = 118;
+	private static final int TEXT_Y = 116;
+	private static final int TEXT_LINE = 9;
+	private static final int TEXT_MAX_LINES = 3;
 	private static final int PANEL = 0xFFC6C6C6;
 	private static final int PANEL_DARK = 0xFF555555;
 	private static final int PANEL_LIGHT = 0xFFFFFFFF;
@@ -311,10 +313,10 @@ public final class HistoricalMapScreen extends AbstractContainerScreen<Historica
 		int line = 0;
 		for (Component text : lines) {
 			for (var part : font.split(text, HistoricalMapMenu.INPUT_X - PREVIEW_X - 4)) {
-				if (line >= 2) {
+				if (line >= TEXT_MAX_LINES) {
 					break;
 				}
-				graphics.text(font, part, PREVIEW_X, TEXT_Y + line * 10, message != null ? ERROR : LABEL, false);
+				graphics.text(font, part, PREVIEW_X, TEXT_Y + line * TEXT_LINE, message != null ? ERROR : LABEL, false);
 				line++;
 			}
 		}
