@@ -1,3 +1,29 @@
 {
-  "mod.minimapmod.name": "Minimap Mod"
+  "mod.minimapmod.name": "Minimap Mod",
+
+  "key.category.minimapmod.hud": "Minimap Mod",
+  "minimapmod.hud.key.toggle": "Toggle Minimap",
+  "minimapmod.hud.key.zoom_in": "Minimap Zoom In",
+  "minimapmod.hud.key.zoom_out": "Minimap Zoom Out",
+  "minimapmod.hud.north": "N",
+  "minimapmod.hud.coords": "X: %s, Y: %s, Z: %s",
+  "minimapmod.hud.distance_blocks": "%s blocks",
+  "minimapmod.hud.historical_day": "Day %s",
+  "minimapmod.hud.biome_unknown": "Unknown Biome",
+
+  "minimapmod.ink.finalized": "Map finalized",
+  "minimapmod.ink.ink_percent": "Ink: %s%%",
+  "minimapmod.ink.state.drawing": "State: drawing",
+  "minimapmod.ink.state.finalized": "State: finalized",
+
+  "minimapmod.scales.cartography.zoom_target": "Zoom out to scale %s (1:%s)",
+  "minimapmod.scales.cartography.cost_rare": "Cost: 1x Paper + 1x %s",
+  "minimapmod.scales.cartography.hint": "Place the rare item (or paper) in the slot and keep the other in your inventory",
+  "minimapmod.scales.cartography.ready": "Ready to zoom out (consumes 1x Paper + 1x rare item)",
+  "minimapmod.scales.cartography.max_scale_reached": "Maximum scale reached (%s)",
+  "minimapmod.scales.cartography.cannot_zoom_historical": "Historical maps cannot be zoomed out",
+  "minimapmod.scales.cartography.cannot_zoom_night": "Night maps cannot be zoomed out",
+
+  "minimapmod.waypoint.label": "%s (%s m)",
+  "minimapmod.waypoint.distance": "%s m"
 }
