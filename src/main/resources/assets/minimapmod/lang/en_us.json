@@ -1,6 +1,5 @@
 {
   "mod.minimapmod.name": "Minimap Mod",
-
   "key.category.minimapmod.hud": "Minimap Mod",
   "minimapmod.hud.key.toggle": "Toggle Minimap",
   "minimapmod.hud.key.zoom_in": "Minimap Zoom In",
@@ -10,12 +9,10 @@
   "minimapmod.hud.distance_blocks": "%s blocks",
   "minimapmod.hud.historical_day": "Day %s",
   "minimapmod.hud.biome_unknown": "Unknown Biome",
-
   "minimapmod.ink.finalized": "Map finalized",
   "minimapmod.ink.ink_percent": "Ink: %s%%",
   "minimapmod.ink.state.drawing": "State: drawing",
   "minimapmod.ink.state.finalized": "State: finalized",
-
   "minimapmod.scales.cartography.zoom_target": "Zoom out to scale %s (1:%s)",
   "minimapmod.scales.cartography.cost_rare": "Cost: 1x Paper + 1x %s",
   "minimapmod.scales.cartography.hint": "Place the rare item (or paper) in the slot and keep the other in your inventory",
@@ -23,14 +20,14 @@
   "minimapmod.scales.cartography.max_scale_reached": "Maximum scale reached (%s)",
   "minimapmod.scales.cartography.cannot_zoom_historical": "Historical maps cannot be zoomed out",
   "minimapmod.scales.cartography.cannot_zoom_night": "Night maps cannot be zoomed out",
-
   "minimapmod.waypoint.label": "%s (%s m)",
   "minimapmod.waypoint.distance": "%s m",
-
   "minimapmod.history.screen.title": "Historical Map",
   "minimapmod.history.map_name": "Historical Map — Day %s",
   "minimapmod.history.button.open": "History",
   "minimapmod.history.button.open.tooltip": "Draw a map of how this area looked on a day you were online",
+  "minimapmod.history.button.back": "Back",
+  "minimapmod.history.button.back.tooltip": "Back to the cartography table",
   "minimapmod.history.button.draw": "Draw",
   "minimapmod.history.day": "Day %s",
   "minimapmod.history.no_days": "No days recorded yet",
@@ -50,5 +47,9 @@
   "minimapmod.history.error.not_enough_ink": "Not enough ink sacs",
   "minimapmod.history.error.no_history": "Map history is not available",
   "minimapmod.history.error.template_changed": "The template map changed; try again",
-  "minimapmod.history.error.result_occupied": "Take out the finished map first"
+  "minimapmod.history.error.result_occupied": "Take out the finished map first",
+  "minimapmod.night.tooltip": "Night map: lights of Day %s (%s)",
+  "minimapmod.death.marker_name": "%s's death",
+  "minimapmod.death.tooltip": "Death location: %s, %s, %s (Day %s)",
+  "minimapmod.death.waypoint_label": "%s's death (%s m)"
 }

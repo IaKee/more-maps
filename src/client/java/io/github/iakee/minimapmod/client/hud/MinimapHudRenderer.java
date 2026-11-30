@@ -85,7 +85,12 @@ public final class MinimapHudRenderer implements HudElement {
 		int mapX = corner.computeX(graphics.guiWidth(), mapSize, SCREEN_MARGIN);
 		int mapY = corner.computeY(graphics.guiHeight(), totalHeight, SCREEN_MARGIN);
 
-		minecraft.getMapRenderer().extractRenderState(mapId, mapData, this.fullMapRenderState);
+		io.github.iakee.minimapmod.client.map.MapStackContext.set(player.getInventory().getItem(candidate.slotIndex()));
+		try {
+			minecraft.getMapRenderer().extractRenderState(mapId, mapData, this.fullMapRenderState);
+		} finally {
+			io.github.iakee.minimapmod.client.map.MapStackContext.clear();
+		}
 		if (candidate.historical()) {
 			this.fullMapRenderState.decorations.clear();
 		}

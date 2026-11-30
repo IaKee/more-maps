@@ -3,6 +3,13 @@
   "package": "io.github.iakee.minimapmod.client.mixin.night",
   "compatibilityLevel": "JAVA_25",
   "mixins": [],
-  "client": [],
-  "injectors": { "defaultRequire": 1 }
+  "client": [
+    "FirstPersonMapContextMixin",
+    "ItemFrameMapContextMixin",
+    "MapRendererOverrideMixin",
+    "MapTextureManagerVersionMixin"
+  ],
+  "injectors": {
+    "defaultRequire": 1
+  }
 }

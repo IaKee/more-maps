@@ -1,6 +1,5 @@
 {
   "mod.minimapmod.name": "Mod de Minimapa",
-
   "key.category.minimapmod.hud": "Minimap Mod",
   "minimapmod.hud.key.toggle": "Mostrar/esconder minimapa",
   "minimapmod.hud.key.zoom_in": "Aproximar minimapa (Zoom +)",
@@ -10,12 +9,10 @@
   "minimapmod.hud.distance_blocks": "%s blocos",
   "minimapmod.hud.historical_day": "Dia %s",
   "minimapmod.hud.biome_unknown": "Bioma desconhecido",
-
   "minimapmod.ink.finalized": "Mapa finalizado",
   "minimapmod.ink.ink_percent": "Tinta: %s%%",
   "minimapmod.ink.state.drawing": "Estado: desenhando",
   "minimapmod.ink.state.finalized": "Estado: finalizado",
-
   "minimapmod.scales.cartography.zoom_target": "Ampliar para escala %s (1:%s)",
   "minimapmod.scales.cartography.cost_rare": "Custo: 1x Papel + 1x %s",
   "minimapmod.scales.cartography.hint": "Coloque o item raro (ou papel) no slot e tenha o outro no inventário",
@@ -23,14 +20,14 @@
   "minimapmod.scales.cartography.max_scale_reached": "Escala máxima atingida (%s)",
   "minimapmod.scales.cartography.cannot_zoom_historical": "Mapas históricos não podem ser ampliados",
   "minimapmod.scales.cartography.cannot_zoom_night": "Mapas noturnos não podem ser ampliados",
-
   "minimapmod.waypoint.label": "%s (%s m)",
   "minimapmod.waypoint.distance": "%s m",
-
   "minimapmod.history.screen.title": "Mapa histórico",
   "minimapmod.history.map_name": "Mapa histórico — Dia %s",
   "minimapmod.history.button.open": "Histórico",
   "minimapmod.history.button.open.tooltip": "Desenhar um mapa de como esta área estava num dia em que você esteve online",
+  "minimapmod.history.button.back": "Voltar",
+  "minimapmod.history.button.back.tooltip": "Voltar para a mesa de cartografia",
   "minimapmod.history.button.draw": "Desenhar",
   "minimapmod.history.day": "Dia %s",
   "minimapmod.history.no_days": "Nenhum dia registrado ainda",
@@ -50,5 +47,9 @@
   "minimapmod.history.error.not_enough_ink": "Sacos de tinta insuficientes",
   "minimapmod.history.error.no_history": "Histórico indisponível",
   "minimapmod.history.error.template_changed": "O molde mudou; tente de novo",
-  "minimapmod.history.error.result_occupied": "Retire antes o mapa pronto"
+  "minimapmod.history.error.result_occupied": "Retire antes o mapa pronto",
+  "minimapmod.night.tooltip": "Mapa noturno: luzes do Dia %s (%s)",
+  "minimapmod.death.marker_name": "Morte de %s",
+  "minimapmod.death.tooltip": "Local da morte: %s, %s, %s (Dia %s)",
+  "minimapmod.death.waypoint_label": "Morte de %s (%s m)"
 }

@@ -2,7 +2,13 @@
   "required": true,
   "package": "io.github.iakee.minimapmod.mixin.night",
   "compatibilityLevel": "JAVA_25",
-  "mixins": [],
+  "mixins": [
+    "LevelChunkLightMixin",
+    "MapItemLockInvoker",
+    "MapItemNightMixin"
+  ],
   "client": [],
-  "injectors": { "defaultRequire": 1 }
+  "injectors": {
+    "defaultRequire": 1
+  }
 }
