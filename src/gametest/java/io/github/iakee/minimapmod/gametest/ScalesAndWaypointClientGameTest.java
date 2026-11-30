@@ -23,6 +23,8 @@ import net.minecraft.world.item.DyeColor;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.item.MapItem;
+import net.minecraft.world.item.crafting.CraftingInput;
+import net.minecraft.world.item.crafting.RecipeType;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.saveddata.maps.MapBanner;
 import net.minecraft.world.level.saveddata.maps.MapItemSavedData;
@@ -95,6 +97,62 @@ public final class ScalesAndWaypointClientGameTest implements FabricClientGameTe
 				check(menu.getSlot(CartographyTableMenu.RESULT_SLOT).getItem().isEmpty(),
 					"scale 6 should not zoom past the configured maximum");
 				player(s).closeContainer();
+			});
+			server.runCommand("clear @a");
+
+			// E2.11: clone and lock on the cartography table drop quill and ink; locked and historical maps refuse them.
+			server.runOnServer(s -> {
+				ServerPlayer player = player(s);
+				ServerLevel level = player.level();
+				player.openMenu(level.getBlockState(TABLE).getMenuProvider(level, TABLE));
+				CartographyTableMenu menu = (CartographyTableMenu) player.containerMenu;
+				ItemStack drawing = MapItem.create(level, 0, 0, (byte) 0, true, false);
+				drawing.set(ModComponents.INK_STATE, new InkState(true, 99, MapMode.DRAWING));
+
+				menu.getSlot(CartographyTableMenu.MAP_SLOT).set(drawing.copy());
+				menu.getSlot(CartographyTableMenu.ADDITIONAL_SLOT).set(new ItemStack(Items.MAP));
+				menu.broadcastChanges();
+				ItemStack clone = menu.getSlot(CartographyTableMenu.RESULT_SLOT).getItem();
+				check(clone.getCount() == 2 && !clone.has(ModComponents.INK_STATE),
+					"clone must be 2 maps without quill and ink: " + clone + " " + clone.get(ModComponents.INK_STATE));
+
+				menu.getSlot(CartographyTableMenu.ADDITIONAL_SLOT).set(new ItemStack(Items.GLASS_PANE));
+				menu.broadcastChanges();
+				ItemStack lockPreview = menu.getSlot(CartographyTableMenu.RESULT_SLOT).getItem();
+				check(!lockPreview.isEmpty() && !lockPreview.has(ModComponents.INK_STATE),
+					"locking must drop quill and ink: " + lockPreview.get(ModComponents.INK_STATE));
+				menu.clicked(CartographyTableMenu.RESULT_SLOT, 0, ContainerInput.QUICK_MOVE, player);
+				ItemStack locked = ItemStack.EMPTY;
+				for (int slot = 0; slot < player.getInventory().getContainerSize(); slot++) {
+					MapItemSavedData data = MapItem.getSavedData(player.getInventory().getItem(slot), level);
+					if (data != null && data.locked) {
+						locked = player.getInventory().getItem(slot);
+					}
+				}
+				check(!locked.isEmpty(), "no locked map after taking the lock result");
+				player.closeContainer();
+
+				ItemStack historical = MapItem.create(level, 0, 0, (byte) 0, true, false);
+				historical.set(ModComponents.HISTORICAL, new ModComponents.HistoricalMap(3));
+				for (ItemStack refused : java.util.List.of(locked.copyWithCount(1), historical)) {
+					CraftingInput input = CraftingInput.of(2, 2, java.util.List.of(refused, new ItemStack(Items.FEATHER),
+						new ItemStack(Items.INK_SAC), ItemStack.EMPTY));
+					check(s.getRecipeManager().getRecipeFor(RecipeType.CRAFTING, input, level).isEmpty(),
+						"quill and ink must be refused by " + refused);
+				}
+
+				// E5.3 on the crafting table: scale 4 -> 5 needs the compass among the 8 surrounding items.
+				ItemStack scale4 = MapItem.create(level, 0, 0, (byte) 4, true, false);
+				java.util.List<ItemStack> withCompass = new java.util.ArrayList<>();
+				java.util.List<ItemStack> onlyPaper = new java.util.ArrayList<>();
+				for (int i = 0; i < 9; i++) {
+					withCompass.add(i == 4 ? scale4.copy() : new ItemStack(i == 0 ? Items.COMPASS : Items.PAPER));
+					onlyPaper.add(i == 4 ? scale4.copy() : new ItemStack(Items.PAPER));
+				}
+				check(s.getRecipeManager().getRecipeFor(RecipeType.CRAFTING, CraftingInput.of(3, 3, withCompass), level)
+					.isPresent(), "7 paper + compass around a scale-4 map should zoom to 5");
+				check(s.getRecipeManager().getRecipeFor(RecipeType.CRAFTING, CraftingInput.of(3, 3, onlyPaper), level)
+					.isEmpty(), "8 paper alone must not zoom a scale-4 map to 5");
 			});
 			server.runCommand("clear @a");
 
