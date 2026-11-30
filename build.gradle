@@ -64,3 +64,15 @@ jar {
 		rename { "${it}_${archivesName}" }
 	}
 }
+
+// Client game test (src/gametest): opens a real client and world to exercise ink, history and the
+// historical map screen end to end. Run with `gradlew.bat runClientGameTest`; not part of `build`.
+fabricApi {
+	configureTests {
+		createSourceSet = true
+		modId = "minimapmod-gametest"
+		enableGameTests = false
+		enableClientGameTests = true
+		eula = false
+	}
+}

@@ -59,6 +59,61 @@ Módulos:
 | `history` | comum + cliente | mapa histórico por dia do jogo |
 | `night` | comum + cliente | mapa noturno com tinta brilhante |
 
+## Estado atual
+
+Compila e passa nos testes JUnit (`gradlew.bat build --no-daemon`). Os testes
+automáticos dentro do jogo (`gradlew.bat runClientGameTest --no-daemon`, veja
+abaixo) passam para `ink`, `hud`, `scales`, `waypoint` e `history`. Ainda não
+houve teste em servidor dedicado com vários jogadores.
+
+| Módulo | Estado |
+| --- | --- |
+| `ink` | pronto: mapa nasce em branco, pena + tinta, consumo, recarga automática, finalizar com shift + clique direito, barra e tooltip de tinta |
+| `hud` | pronto: minimapa no canto, seleção do mapa, zoom, seta para o mapa mais próximo, moldura sépia e "Dia X" para mapa histórico |
+| `scales` | pronto: escalas 5+ (padrão até 6) com papel + item raro por tag; ainda sem mais resolução (E5.2) |
+| `waypoint` | pronto: banners viram marcadores automaticamente, feixe e etiqueta 3D |
+| `history` | pronto: histórico por dia no servidor (presença, deltas por região, compactação dia → semana → mês) e criação do mapa histórico na mesa de cartografia |
+| `night` | não iniciado (stub) |
+| `death` | especificado no backlog, não iniciado |
+
+## Como testar no jogo
+
+```bat
+gradlew.bat runClient --no-daemon
+```
+
+Num mundo novo, de preferência no modo criativo:
+
+1. **Tinta**: crie um mapa (ele nasce em branco). Combine mapa + pena + saco de
+   tinta na bancada; ande e veja o mapa desenhar em qualquer slot, com a barra de
+   tinta descendo. Shift + clique direito com o mapa na mão finaliza.
+2. **Minimapa**: com um mapa no inventário, o minimapa aparece no canto. `H`
+   esconde, `=`/`-` dão zoom. Saia da área do mapa para ver a seta.
+3. **Escalas**: na mesa de cartografia, papel + bússola leva um mapa de escala 4
+   para a 5 (e lâmina de ametista para a 6).
+4. **Waypoints**: coloque um banner com um mapa da área no inventário; o
+   marcador aparece no mapa, no minimapa e como feixe no mundo.
+5. **Mapa histórico**: desenhe com um mapa em pena e tinta, passe de dia
+   (`/time add 24000`) e desenhe mais. Na mesa de cartografia, clique em
+   "Histórico", coloque o mapa como molde, um mapa vazio, um relógio e sacos de
+   tinta, escolha um dia na lista e clique em "Desenhar". O resultado é um mapa
+   bloqueado, sem banners, chamado "Mapa histórico — Dia N".
+
+Para o servidor dedicado: `gradlew.bat runServer --no-daemon` (é preciso aceitar
+o EULA em `run/eula.txt`).
+
+### Testes automáticos dentro do jogo
+
+```bat
+gradlew.bat runClientGameTest --no-daemon
+```
+
+Abre um cliente de verdade (com janela), cria mundos de teste e verifica tinta,
+HUD, escalas, waypoints, histórico e o mapa histórico, inclusive depois de fechar
+e reabrir o mundo. Leva uns 2 minutos e não faz parte do `build`. Os testes ficam
+em `src/gametest` (mod `minimapmod-gametest`, fora do jar) e as screenshots em
+`build/run/clientGameTest/screenshots/`.
+
 ## Configuração
 
 Arquivo único `config/minimapmod.json`, criado com os padrões na primeira
