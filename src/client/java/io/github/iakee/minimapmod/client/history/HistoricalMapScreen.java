@@ -89,6 +89,11 @@ public final class HistoricalMapScreen extends AbstractContainerScreen<Historica
 		return selectedDay;
 	}
 
+	/** First visible row of the day list (read-only, for tests). */
+	public int scrollOffset() {
+		return scroll;
+	}
+
 	/** Day of the preview on screen, or {@code null} while none arrived (read-only, for tests). */
 	public Long previewDay() {
 		return preview == null ? null : preview.day();

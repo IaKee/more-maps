@@ -16,6 +16,8 @@ import net.fabricmc.fabric.api.client.gametest.v1.context.TestSingleplayerContex
 import net.fabricmc.fabric.api.client.gametest.v1.world.TestWorldSave;
 import net.minecraft.client.gui.screens.inventory.CartographyTableScreen;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
+import net.minecraft.world.entity.decoration.ItemFrame;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
@@ -64,10 +66,17 @@ public final class MinimapClientGameTest implements FabricClientGameTest {
 			server.runCommand("time add 24000");
 			server.runCommand("tp @a ~30 ~ ~");
 			context.waitTicks(120);
+			long dayAfter = server.computeOnServer(HistoryService::currentDay);
+			check(dayAfter == day0 + 1, "day did not advance: " + day0 + " -> " + dayAfter);
+			// Ten more days online, so the list (9 visible rows) needs scrolling.
+			for (int i = 0; i < 10; i++) {
+				server.runCommand("time add 24000");
+				context.waitTicks(25);
+			}
 			long day1 = server.computeOnServer(HistoryService::currentDay);
 			days[0] = day0;
 			days[1] = day1;
-			check(day1 == day0 + 1, "day did not advance: " + day0 + " -> " + day1);
+			check(day1 == day0 + 11, "days did not advance: " + day0 + " -> " + day1);
 			List<Long> onlineAfter = server.computeOnServer(s -> HistoryService.daysOnline(player(s).getUUID()));
 			check(onlineAfter.contains(day1), "presence of day " + day1 + " not recorded: " + onlineAfter);
 
@@ -100,12 +109,29 @@ public final class MinimapClientGameTest implements FabricClientGameTest {
 			context.waitTicks(40);
 			context.takeScreenshot("minimapmod-03-history-screen");
 
-			// E8.5 with the mouse: click the second row (Day 0), then the first row (Day 1) again.
+			// E8.5 with the mouse: 12 days, most recent first. Click the second row, scroll to the end and click the
+			// last visible row (day 0), then scroll back and click the first row.
 			clickDayRow(context, 1);
 			context.waitTicks(20);
+			check(Long.valueOf(day1 - 1).equals(context.computeOnClient(client -> screen(client).previewDay())),
+				"clicking the second row did not preview day " + (day1 - 1));
+			moveToDayRow(context, 4);
+			for (int notch = 0; notch < 5; notch++) {
+				context.getInput().scroll(-1);
+			}
+			context.waitTicks(2);
+			check(context.computeOnClient(client -> screen(client).scrollOffset()) == 3,
+				"scrolling down should stop at the last page (offset 3 of 12 days)");
+			clickDayRow(context, 8);
+			context.waitTicks(20);
 			check(Long.valueOf(day0).equals(context.computeOnClient(client -> screen(client).previewDay())),
-				"clicking the second row did not preview day " + day0);
-			context.takeScreenshot("minimapmod-03b-history-day0");
+				"last row after scrolling should be day " + day0);
+			context.takeScreenshot("minimapmod-03b-history-scrolled-day0");
+			for (int notch = 0; notch < 5; notch++) {
+				context.getInput().scroll(1);
+			}
+			context.waitTicks(2);
+			check(context.computeOnClient(client -> screen(client).scrollOffset()) == 0, "scrolling up should return");
 			clickDayRow(context, 0);
 			context.waitTicks(20);
 			check(Long.valueOf(day1).equals(context.computeOnClient(client -> screen(client).previewDay())),
@@ -178,7 +204,20 @@ public final class MinimapClientGameTest implements FabricClientGameTest {
 				MapItemSavedData historicalData = MapItem.getSavedData(historical, player.level());
 				check(historicalData != null && historicalData.locked && painted(s, historical) > 0,
 					"historical map data not persisted");
+
+				// The historical map in an item frame, in front of the player.
+				ServerLevel level = player.level();
+				BlockPos framePos = player.blockPosition().above().north(3);
+				level.setBlockAndUpdate(framePos.north(), Blocks.STONE.defaultBlockState());
+				ItemFrame frame = new ItemFrame(level, framePos, Direction.SOUTH);
+				frame.setItem(historical.copyWithCount(1));
+				level.addFreshEntity(frame);
 			});
+			context.getInput().lookAt(context.computeOnClient(client -> client.player.blockPosition().above().north(4)));
+			context.waitTicks(40);
+			reopened.getServer().runOnServer(s -> check(!player(s).level().getEntitiesOfClass(ItemFrame.class,
+				player(s).getBoundingBox().inflate(6)).isEmpty(), "item frame with the historical map fell"));
+			context.takeScreenshot("minimapmod-05-item-frame");
 		}
 	}
 
@@ -189,8 +228,13 @@ public final class MinimapClientGameTest implements FabricClientGameTest {
 		return (HistoricalMapScreen) client.gui.screen();
 	}
 
-	/** Moves the real cursor over a row of the day list and clicks it (window pixels = GUI pixels × scale). */
 	private static void clickDayRow(ClientGameTestContext context, int row) {
+		moveToDayRow(context, row);
+		context.getInput().pressMouse(0);
+	}
+
+	/** Moves the real cursor over a row of the day list (window pixels = GUI pixels × scale). */
+	private static void moveToDayRow(ClientGameTestContext context, int row) {
 		double[] pos = context.computeOnClient(client -> {
 			HistoricalMapScreen screen = screen(client);
 			double scale = client.getWindow().getGuiScale();
@@ -199,7 +243,6 @@ public final class MinimapClientGameTest implements FabricClientGameTest {
 			return new double[] {(left + 30) * scale, (top + 18 + row * 11 + 5) * scale};
 		});
 		context.getInput().setCursorPos(pos[0], pos[1]);
-		context.getInput().pressMouse(0);
 	}
 
 	private static ServerPlayer player(MinecraftServer server) {
