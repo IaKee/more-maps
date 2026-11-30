@@ -61,9 +61,10 @@ Módulos:
 
 ## Estado atual
 
-Compila e passa nos testes JUnit (`gradlew.bat build --no-daemon`). Um servidor
-dedicado (`runServer`) carrega o mod e o bootstrap do Minecraft sem erro de
-mixin. **Nenhuma funcionalidade foi testada dentro do jogo ainda.**
+Compila e passa nos testes JUnit (`gradlew.bat build --no-daemon`). Os testes
+automáticos dentro do jogo (`gradlew.bat runClientGameTest --no-daemon`, veja
+abaixo) passam para `ink`, `hud`, `scales`, `waypoint` e `history`. Ainda não
+houve teste em servidor dedicado com vários jogadores.
 
 | Módulo | Estado |
 | --- | --- |
@@ -100,6 +101,18 @@ Num mundo novo, de preferência no modo criativo:
 
 Para o servidor dedicado: `gradlew.bat runServer --no-daemon` (é preciso aceitar
 o EULA em `run/eula.txt`).
+
+### Testes automáticos dentro do jogo
+
+```bat
+gradlew.bat runClientGameTest --no-daemon
+```
+
+Abre um cliente de verdade (com janela), cria mundos de teste e verifica tinta,
+HUD, escalas, waypoints, histórico e o mapa histórico, inclusive depois de fechar
+e reabrir o mundo. Leva uns 2 minutos e não faz parte do `build`. Os testes ficam
+em `src/gametest` (mod `minimapmod-gametest`, fora do jar) e as screenshots em
+`build/run/clientGameTest/screenshots/`.
 
 ## Configuração
 
