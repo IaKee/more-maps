@@ -32,6 +32,18 @@ public final class HistoryPayloads {
 		}
 	}
 
+	/** Client → server: leave the historical screen and reopen the cartography table it came from (D51). */
+	public record BackToTable(int containerId) implements CustomPacketPayload {
+		public static final Type<BackToTable> TYPE = payloadType("history_back");
+		public static final StreamCodec<RegistryFriendlyByteBuf, BackToTable> STREAM_CODEC = StreamCodec.composite(
+			net.minecraft.network.codec.ByteBufCodecs.VAR_INT, BackToTable::containerId, BackToTable::new);
+
+		@Override
+		public Type<BackToTable> type() {
+			return TYPE;
+		}
+	}
+
 	/** Client → server: show the preview (and cost) of {@code day} for the template in the menu. */
 	public record SelectDay(int containerId, long day) implements CustomPacketPayload {
 		public static final Type<SelectDay> TYPE = payloadType("history_select_day");

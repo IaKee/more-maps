@@ -54,6 +54,8 @@ public final class HistoricalMapService {
 		HistoricalMapMenu.init();
 		PayloadTypeRegistry.serverboundPlay().register(HistoryPayloads.OpenHistoricalScreen.TYPE,
 			HistoryPayloads.OpenHistoricalScreen.STREAM_CODEC);
+		PayloadTypeRegistry.serverboundPlay().register(HistoryPayloads.BackToTable.TYPE,
+			HistoryPayloads.BackToTable.STREAM_CODEC);
 		PayloadTypeRegistry.serverboundPlay().register(HistoryPayloads.SelectDay.TYPE,
 			HistoryPayloads.SelectDay.STREAM_CODEC);
 		PayloadTypeRegistry.serverboundPlay().register(HistoryPayloads.CreateMap.TYPE,
@@ -66,6 +68,8 @@ public final class HistoricalMapService {
 
 		ServerPlayNetworking.registerGlobalReceiver(HistoryPayloads.OpenHistoricalScreen.TYPE,
 			(payload, context) -> context.server().execute(() -> open(context.player())));
+		ServerPlayNetworking.registerGlobalReceiver(HistoryPayloads.BackToTable.TYPE,
+			(payload, context) -> context.server().execute(() -> backToTable(context.player(), payload)));
 		ServerPlayNetworking.registerGlobalReceiver(HistoryPayloads.SelectDay.TYPE,
 			(payload, context) -> context.server().execute(() -> preview(context.player(), payload)));
 		ServerPlayNetworking.registerGlobalReceiver(HistoryPayloads.CreateMap.TYPE,
@@ -89,6 +93,19 @@ public final class HistoricalMapService {
 				: List.of();
 			send(player, new HistoryPayloads.Days(containerId, days));
 		});
+	}
+
+	/** D51: reopens the cartography table; closing the historical menu gives its items back to the player. */
+	private static void backToTable(ServerPlayer player, HistoryPayloads.BackToTable request) {
+		HistoricalMapMenu menu = menu(player, request.containerId());
+		if (menu == null) {
+			return;
+		}
+		var access = menu.access();
+		player.openMenu(new SimpleMenuProvider(
+			(containerId, inventory, p) -> new CartographyTableMenu(containerId, inventory, access),
+			Component.translatable("container.cartography_table")
+		));
 	}
 
 	// ------------------------------------------------------------------ preview

@@ -77,6 +77,12 @@ public final class HistoricalMapScreen extends AbstractContainerScreen<Historica
 				button -> requestCreate())
 			.bounds(leftPos + HistoricalMapMenu.INPUT_X - 2, topPos + 106, 62, 18)
 			.build());
+		addRenderableWidget(Button.builder(Component.translatable("minimapmod.history.button.back"),
+				button -> ClientPlayNetworking.send(new HistoryPayloads.BackToTable(menu.containerId)))
+			.bounds(leftPos + HistoricalMapMenu.IMAGE_WIDTH - 50, topPos + 3, 46, 12)
+			.tooltip(net.minecraft.client.gui.components.Tooltip.create(
+				Component.translatable("minimapmod.history.button.back.tooltip")))
+			.build());
 		HistoryPayloads.Days pending = HistoryClient.takePendingDays(menu.containerId);
 		if (pending != null) {
 			acceptDays(pending);
