@@ -1,0 +1,14 @@
+{
+  "schemaVersion": 1,
+  "id": "minimapmod-gametest",
+  "version": "1.0.0",
+  "name": "Minimap Mod Game Tests",
+  "license": "MIT",
+  "environment": "*",
+  "entrypoints": {
+    "fabric-client-gametest": ["io.github.iakee.minimapmod.gametest.MinimapClientGameTest"]
+  },
+  "depends": {
+    "minimapmod": "*"
+  }
+}

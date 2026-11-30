@@ -1,0 +1,146 @@
+package io.github.iakee.minimapmod.gametest;
+
+import io.github.iakee.minimapmod.api.ModComponents;
+import io.github.iakee.minimapmod.api.ModComponents.InkState;
+import io.github.iakee.minimapmod.api.ModComponents.MapMode;
+import io.github.iakee.minimapmod.client.history.HistoricalMapScreen;
+import io.github.iakee.minimapmod.history.HistoricalMapMenu;
+import io.github.iakee.minimapmod.history.HistoryService;
+import java.util.List;
+import net.fabricmc.fabric.api.client.gametest.v1.FabricClientGameTest;
+import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
+import net.fabricmc.fabric.api.client.gametest.v1.context.TestServerContext;
+import net.fabricmc.fabric.api.client.gametest.v1.context.TestSingleplayerContext;
+import net.minecraft.client.gui.screens.inventory.CartographyTableScreen;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.component.DataComponents;
+import net.minecraft.server.MinecraftServer;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
+import net.minecraft.world.item.MapItem;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.saveddata.maps.MapItemSavedData;
+
+/**
+ * End-to-end check in a real client + integrated server: a drawing map paints from the inventory, the history
+ * records presence and pixels, the cartography table shows the "History" button, the historical map screen opens,
+ * and drawing a day puts a locked historical map in the result slot. Screenshots go to the run directory.
+ */
+public final class MinimapClientGameTest implements FabricClientGameTest {
+	@Override
+	public void runTest(ClientGameTestContext context) {
+		try (TestSingleplayerContext singleplayer = context.worldBuilder().create()) {
+			singleplayer.getConnection().waitForChunksRender();
+			TestServerContext server = singleplayer.getServer();
+			server.runCommand("gamemode creative @a");
+			server.runCommand("time set 1000");
+
+			// 1. A map in DRAWING state anywhere in the inventory paints around the player.
+			server.runOnServer(s -> {
+				ServerPlayer player = player(s);
+				ItemStack map = MapItem.create(player.level(), player.getBlockX(), player.getBlockZ(), (byte) 0,
+					true, false);
+				map.set(ModComponents.INK_STATE, new InkState(true, 4096, MapMode.DRAWING));
+				player.getInventory().setItem(9, map);
+				player.getInventory().setItem(10, new ItemStack(Items.INK_SAC, 16));
+			});
+			context.waitTicks(120);
+			int paintedDay0 = server.computeOnServer(s -> painted(s, player(s).getInventory().getItem(9)));
+			check(paintedDay0 > 0, "drawing map in the inventory painted nothing");
+			long day0 = server.computeOnServer(HistoryService::currentDay);
+			List<Long> online = server.computeOnServer(s -> HistoryService.daysOnline(player(s).getUUID()));
+			check(online.contains(day0), "presence of day " + day0 + " not recorded: " + online);
+			context.takeScreenshot("minimapmod-01-hud");
+
+			// 2. Next game day, walk a bit so the map draws more.
+			server.runCommand("time add 24000");
+			server.runCommand("tp @a ~30 ~ ~");
+			context.waitTicks(120);
+			long day1 = server.computeOnServer(HistoryService::currentDay);
+			check(day1 == day0 + 1, "day did not advance: " + day0 + " -> " + day1);
+			List<Long> onlineAfter = server.computeOnServer(s -> HistoryService.daysOnline(player(s).getUUID()));
+			check(onlineAfter.contains(day1), "presence of day " + day1 + " not recorded: " + onlineAfter);
+
+			// 3. Cartography table shows the "History" button, which opens the historical map screen.
+			server.runOnServer(s -> {
+				ServerPlayer player = player(s);
+				ServerLevel level = player.level();
+				BlockPos pos = player.blockPosition().north(2);
+				level.setBlockAndUpdate(pos, Blocks.CARTOGRAPHY_TABLE.defaultBlockState());
+				player.openMenu(level.getBlockState(pos).getMenuProvider(level, pos));
+			});
+			context.waitForScreen(CartographyTableScreen.class);
+			context.takeScreenshot("minimapmod-02-cartography");
+			context.clickScreenButton("minimapmod.history.button.open");
+			context.waitForScreen(HistoricalMapScreen.class);
+			context.waitTicks(20);
+			context.takeScreenshot("minimapmod-03a-history-empty");
+
+			// 4. Fill the slots; the most recent day is selected and previewed.
+			server.runOnServer(s -> {
+				ServerPlayer player = player(s);
+				check(player.containerMenu instanceof HistoricalMapMenu, "server did not open the historical menu");
+				HistoricalMapMenu menu = (HistoricalMapMenu) player.containerMenu;
+				menu.getSlot(HistoricalMapMenu.TEMPLATE_SLOT).set(player.getInventory().getItem(9).copy());
+				menu.getSlot(HistoricalMapMenu.EMPTY_MAP_SLOT).set(new ItemStack(Items.MAP, 2));
+				menu.getSlot(HistoricalMapMenu.CLOCK_SLOT).set(new ItemStack(Items.CLOCK, 2));
+				menu.getSlot(HistoricalMapMenu.INK_SLOT).set(new ItemStack(Items.INK_SAC, 8));
+				menu.broadcastChanges();
+			});
+			context.waitTicks(40);
+			context.takeScreenshot("minimapmod-03-history-screen");
+
+			// 5. Draw: a new locked map with HISTORICAL(day1) and the snapshot colors appears in the result slot.
+			context.clickScreenButton("minimapmod.history.button.draw");
+			context.waitTicks(40);
+			context.takeScreenshot("minimapmod-04-history-created");
+			server.runOnServer(s -> {
+				ServerPlayer player = player(s);
+				HistoricalMapMenu menu = (HistoricalMapMenu) player.containerMenu;
+				ItemStack result = menu.getSlot(HistoricalMapMenu.RESULT_SLOT).getItem();
+				check(result.is(Items.FILLED_MAP), "no historical map in the result slot: " + result);
+				ModComponents.HistoricalMap historical = result.get(ModComponents.HISTORICAL);
+				check(historical != null && historical.day() == day1, "wrong HISTORICAL component: " + historical);
+				MapItemSavedData data = MapItem.getSavedData(result, player.level());
+				check(data != null && data.locked, "historical map data missing or not locked");
+				check(data.getBanners().isEmpty(), "historical map must not carry banners");
+				check(!result.get(DataComponents.MAP_ID).equals(
+					menu.getSlot(HistoricalMapMenu.TEMPLATE_SLOT).getItem().get(DataComponents.MAP_ID)),
+					"historical map must get a new MapId");
+				check(painted(s, result) >= paintedDay0, "historical map has fewer pixels than day 0 drew");
+				check(menu.getSlot(HistoricalMapMenu.CLOCK_SLOT).getItem().getCount() == 1, "clock not consumed");
+				check(menu.getSlot(HistoricalMapMenu.EMPTY_MAP_SLOT).getItem().getCount() == 1,
+					"empty map not consumed");
+				check(menu.getSlot(HistoricalMapMenu.INK_SLOT).getItem().getCount() < 8, "ink not consumed");
+				check(!menu.getSlot(HistoricalMapMenu.TEMPLATE_SLOT).getItem().isEmpty(), "template was consumed");
+			});
+			context.setScreen(() -> null);
+		}
+	}
+
+	private static ServerPlayer player(MinecraftServer server) {
+		return server.getPlayerList().getPlayers().getFirst();
+	}
+
+	private static int painted(MinecraftServer server, ItemStack map) {
+		MapItemSavedData data = MapItem.getSavedData(map, server.overworld());
+		if (data == null) {
+			return 0;
+		}
+		int count = 0;
+		for (byte color : data.colors) {
+			if (color != 0) {
+				count++;
+			}
+		}
+		return count;
+	}
+
+	private static void check(boolean condition, String message) {
+		if (!condition) {
+			throw new AssertionError(message);
+		}
+	}
+}
