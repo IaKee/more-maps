@@ -3,6 +3,8 @@
   "package": "io.github.iakee.minimapmod.client.mixin.scales",
   "compatibilityLevel": "JAVA_25",
   "mixins": [],
-  "client": [],
+  "client": [
+    "CartographyTableScreenMixin"
+  ],
   "injectors": { "defaultRequire": 1 }
 }
