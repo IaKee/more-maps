@@ -8,10 +8,13 @@
     "CartographyTableResultSlotMixin",
     "MapExtendingRecipeMixin",
     "MapIdMixin",
+    "MapItemHiResLifecycleMixin",
     "MapItemMixin",
     "MapItemSavedDataMixin",
     "TransmuteRecipeMixin"
   ],
   "client": [],
-  "injectors": { "defaultRequire": 1 }
+  "injectors": {
+    "defaultRequire": 1
+  }
 }

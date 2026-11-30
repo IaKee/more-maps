@@ -2,6 +2,7 @@ package io.github.iakee.minimapmod.ink;
 
 import io.github.iakee.minimapmod.api.MapEvents;
 import io.github.iakee.minimapmod.death.DeathService;
+import io.github.iakee.minimapmod.scales.hires.HiResService;
 import io.github.iakee.minimapmod.api.MapStateQuery;
 import io.github.iakee.minimapmod.api.ModComponents;
 import io.github.iakee.minimapmod.api.ModComponents.InkState;
@@ -52,7 +53,10 @@ public final class InkDrawingService {
 		DeathService.syncDrawingMap(stack, level, data);
 
 		byte[] before = data.colors.clone();
-		mapItem.update(level, player, data);
+		HiResService.Draw hiResDraw = HiResService.draw(stack, level, player, data);
+		if (hiResDraw == null) {
+			mapItem.update(level, player, data);
+		}
 		int[] newPixels = InkLogic.findNewPixels(before, data.colors);
 
 		InkLogic.SpendResult spent = InkLogic.spend(
@@ -66,6 +70,12 @@ public final class InkDrawingService {
 		for (int position = spent.acceptedPixels(); position < newPixels.length; position++) {
 			int index = newPixels[position];
 			data.setColor(index % MAP_WIDTH, index / MAP_WIDTH, before[index]);
+			if (hiResDraw != null) {
+				hiResDraw.refuse(index);
+			}
+		}
+		if (hiResDraw != null) {
+			hiResDraw.commit();
 		}
 
 		boolean finalizedNow = newPixels.length > 0 && spent.finalized();
