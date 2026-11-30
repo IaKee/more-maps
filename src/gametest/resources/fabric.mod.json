@@ -6,7 +6,10 @@
   "license": "MIT",
   "environment": "*",
   "entrypoints": {
-    "fabric-client-gametest": ["io.github.iakee.minimapmod.gametest.MinimapClientGameTest"]
+    "fabric-client-gametest": [
+      "io.github.iakee.minimapmod.gametest.InkAndHudClientGameTest",
+      "io.github.iakee.minimapmod.gametest.MinimapClientGameTest"
+    ]
   },
   "depends": {
     "minimapmod": "*"
