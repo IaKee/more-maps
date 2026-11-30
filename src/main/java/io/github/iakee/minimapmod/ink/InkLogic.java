@@ -54,6 +54,24 @@ public final class InkLogic {
 		return Arrays.copyOf(indices, count);
 	}
 
+	/**
+	 * Indices whose color changed to a non-zero color: new pixels and repaints of pixels that already had a color
+	 * (the world changed). Feeds {@code MapEvents.PIXELS_DRAWN}; only new pixels cost ink (D44).
+	 */
+	public static int[] findChangedPixels(byte[] before, byte[] after) {
+		if (before.length != after.length) {
+			throw new IllegalArgumentException("Pixel arrays must have the same length");
+		}
+		int[] indices = new int[before.length];
+		int count = 0;
+		for (int index = 0; index < before.length; index++) {
+			if (after[index] != 0 && before[index] != after[index]) {
+				indices[count++] = index;
+			}
+		}
+		return Arrays.copyOf(indices, count);
+	}
+
 	public record SpendResult(int acceptedPixels, int inkPixels, int sacsConsumed, boolean finalized) {
 	}
 }

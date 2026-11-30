@@ -30,6 +30,11 @@ public final class MapEvents {
 	private MapEvents() {
 	}
 
+	/**
+	 * A drawing map changed pixels: new pixels and repaints of pixels that already had a color (D44). Indices are
+	 * always in the vanilla 128x128 array ({@code x + z * 128}), also for high-resolution maps, whose overview is
+	 * that array.
+	 */
 	@FunctionalInterface
 	public interface PixelsDrawn {
 		void onPixelsDrawn(ServerLevel level, MapId id, MapItemSavedData data, int[] changedPixelIndices);

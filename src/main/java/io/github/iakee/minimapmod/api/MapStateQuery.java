@@ -2,6 +2,7 @@ package io.github.iakee.minimapmod.api;
 
 import io.github.iakee.minimapmod.api.ModComponents.InkState;
 import io.github.iakee.minimapmod.api.ModComponents.MapMode;
+import java.util.List;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 
@@ -36,5 +37,22 @@ public final class MapStateQuery {
 
 	public static boolean canAcceptQuill(ItemStack stack) {
 		return stack.is(Items.FILLED_MAP) && !isHistorical(stack) && !isNight(stack) && !isDrawing(stack);
+	}
+
+	/** Game day the map was finalized on, or {@code -1} if unknown (finalized before D45 or never finalized). */
+	public static long finalizedDay(ItemStack stack) {
+		Long day = stack.get(ModComponents.FINALIZED_DAY);
+		return day == null ? -1L : day;
+	}
+
+	public static List<ModComponents.DeathMarker> deathMarkers(ItemStack stack) {
+		ModComponents.DeathMarkers markers = stack.get(ModComponents.DEATH_MARKERS);
+		return markers == null ? List.of() : markers.markers();
+	}
+
+	/** Side of the map image in pixels: 128 for vanilla maps, the {@code HIRES} value otherwise. */
+	public static int resolution(ItemStack stack) {
+		ModComponents.HiResMap hiRes = stack.get(ModComponents.HIRES);
+		return hiRes == null ? 128 : hiRes.resolution();
 	}
 }

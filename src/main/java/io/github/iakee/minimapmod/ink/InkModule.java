@@ -42,7 +42,7 @@ public final class InkModule {
 				return InteractionResult.SUCCESS;
 			}
 
-			stack.set(ModComponents.INK_STATE, new InkState(false, 0, MapMode.FINALIZED));
+			InkFinalization.markFinalized(stack, level);
 			MapItemSavedData data = MapItem.getSavedData(stack, level);
 			if (data != null && player instanceof net.minecraft.server.level.ServerPlayer serverPlayer) {
 				MapEvents.MAP_FINALIZED.invoker().onMapFinalized(serverPlayer, stack, data);

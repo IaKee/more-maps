@@ -12,9 +12,12 @@ import java.io.Writer;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.Map;
+import java.util.TreeMap;
 import net.fabricmc.loader.api.FabricLoader;
 
-public record ModConfig(Ink ink, Hud hud, Scales scales, Waypoint waypoint, History history) {
+public record ModConfig(Ink ink, Hud hud, Scales scales, Waypoint waypoint, History history, Night night,
+	Death death) {
 	private static final Gson GSON = new GsonBuilder().setPrettyPrinting().create();
 	private static final String FILE_NAME = "minimapmod.json";
 	private static volatile ModConfig instance = defaults();
@@ -25,7 +28,9 @@ public record ModConfig(Ink ink, Hud hud, Scales scales, Waypoint waypoint, Hist
 			new Hud("TOP_RIGHT", 128, 1.0, false, false, true, true),
 			new Scales(6),
 			new Waypoint(1024, 4),
-			new History(512)
+			new History(512),
+			new Night(6),
+			new Death(true, 7)
 		);
 	}
 
@@ -77,6 +82,8 @@ public record ModConfig(Ink ink, Hud hud, Scales scales, Waypoint waypoint, Hist
 		JsonObject scales = object(root, "scales");
 		JsonObject waypoint = object(root, "waypoint");
 		JsonObject history = object(root, "history");
+		JsonObject night = object(root, "night");
+		JsonObject death = object(root, "death");
 		return new ModConfig(
 			new Ink(integer(ink, "pixelsPerInkSac", defaults.ink.pixelsPerInkSac)),
 			new Hud(
@@ -88,13 +95,41 @@ public record ModConfig(Ink ink, Hud hud, Scales scales, Waypoint waypoint, Hist
 				bool(hud, "showCoords", defaults.hud.showCoords),
 				bool(hud, "showBiome", defaults.hud.showBiome)
 			),
-			new Scales(integer(scales, "maxScale", defaults.scales.maxScale)),
+			new Scales(
+				integer(scales, "maxScale", defaults.scales.maxScale),
+				bool(scales, "hiResEnabled", defaults.scales.hiResEnabled),
+				resolutionMap(scales, defaults.scales.resolutionByScale),
+				integer(scales, "clientTextureCacheSize", defaults.scales.clientTextureCacheSize),
+				integer(scales, "maxHiResBytesPerTick", defaults.scales.maxHiResBytesPerTick)
+			),
 			new Waypoint(
 				integer(waypoint, "maxRenderDistance", defaults.waypoint.maxRenderDistance),
 				integer(waypoint, "hideWithin", defaults.waypoint.hideWithin)
 			),
-			new History(integer(history, "maxDiskMb", defaults.history.maxDiskMb))
+			new History(integer(history, "maxDiskMb", defaults.history.maxDiskMb)),
+			new Night(integer(night, "minLightLevel", defaults.night.minLightLevel)),
+			new Death(
+				bool(death, "enabled", defaults.death.enabled),
+				integer(death, "forgetEndedAfterDays", defaults.death.forgetEndedAfterDays)
+			)
 		);
+	}
+
+	private static Map<String, Integer> resolutionMap(JsonObject scales, Map<String, Integer> fallback) {
+		JsonObject object = object(scales, "resolutionByScale");
+		if (object.size() == 0) {
+			return fallback;
+		}
+		Map<String, Integer> result = new TreeMap<>();
+		for (Map.Entry<String, JsonElement> entry : object.entrySet()) {
+			try {
+				Integer.parseInt(entry.getKey());
+				result.put(entry.getKey(), entry.getValue().getAsInt());
+			} catch (RuntimeException ignored) {
+				// Skip invalid entries and keep the rest.
+			}
+		}
+		return result.isEmpty() ? fallback : result;
 	}
 
 	private static JsonObject object(JsonObject root, String name) {
@@ -148,12 +183,32 @@ public record ModConfig(Ink ink, Hud hud, Scales scales, Waypoint waypoint, Hist
 	) {
 	}
 
-	public record Scales(int maxScale) {
+	/**
+	 * {@code resolutionByScale}: side in pixels of maps of each scale above 4 (D52). A scale without an entry uses
+	 * the entry of the highest listed scale below it; scales 0-4 are always vanilla 128.
+	 */
+	public record Scales(int maxScale, boolean hiResEnabled, Map<String, Integer> resolutionByScale,
+		int clientTextureCacheSize, int maxHiResBytesPerTick) {
+		public Scales(int maxScale) {
+			this(maxScale, true, Map.of("5", 256, "6", 512, "7", 512), 16, 32768);
+		}
+
+		public Scales {
+			resolutionByScale = resolutionByScale == null ? Map.of() : Map.copyOf(resolutionByScale);
+		}
 	}
 
 	public record Waypoint(int maxRenderDistance, int hideWithin) {
 	}
 
 	public record History(int maxDiskMb) {
+	}
+
+	/** {@code minLightLevel}: blocks with at least this light emission are light sources of the night map (D53). */
+	public record Night(int minLightLevel) {
+	}
+
+	/** {@code forgetEndedAfterDays}: game days an ended death point stays in the server index (E10.4). */
+	public record Death(boolean enabled, int forgetEndedAfterDays) {
 	}
 }
