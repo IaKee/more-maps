@@ -73,6 +73,8 @@ fabricApi {
 		modId = "minimapmod-gametest"
 		enableGameTests = false
 		enableClientGameTests = true
-		eula = false
+		// The dedicated-server game test needs the Minecraft EULA accepted. Off by default: whoever runs it
+		// agrees explicitly with `-Pminimapmod.acceptEula=true` (https://aka.ms/MinecraftEULA).
+		eula = providers.gradleProperty("minimapmod.acceptEula").map { it.toBoolean() }.orElse(false)
 	}
 }
